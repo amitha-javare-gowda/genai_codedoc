@@ -1,0 +1,77 @@
+model:
+  base_model: "codellama/CodeLlama-7b-hf"
+  max_length: 2048
+  torch_dtype: "bfloat16"
+
+lora:
+  r: 16
+  lora_alpha: 32
+  target_modules: ["q_proj", "v_proj", "k_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
+  lora_dropout: 0.05
+  bias: "none"
+  task_type: "CAUSAL_LM"
+
+training:
+  pass1:
+    dataset: "code_search_net"
+    language: "python"
+    output_dir: "checkpoints/pass1"
+    num_train_epochs: 3
+    per_device_train_batch_size: 4
+    gradient_accumulation_steps: 4
+    learning_rate: 2e-4
+    warmup_ratio: 0.03
+    lr_scheduler_type: "cosine"
+    logging_steps: 10
+    eval_steps: 200
+    save_steps: 200
+    fp16: false
+    bf16: true
+    max_grad_norm: 0.3
+    group_by_length: true
+    report_to: "wandb"
+
+  pass2:
+    dataset: "github_repos"
+    output_dir: "checkpoints/pass2"
+    num_train_epochs: 2
+    per_device_train_batch_size: 2
+    gradient_accumulation_steps: 8
+    learning_rate: 1e-4
+    warmup_ratio: 0.05
+    lr_scheduler_type: "cosine"
+    logging_steps: 10
+    eval_steps: 100
+    save_steps: 100
+    fp16: false
+    bf16: true
+    max_grad_norm: 0.3
+    report_to: "wandb"
+
+rag:
+  embedding_model: "microsoft/codebert-base"
+  vector_store: "faiss"         # faiss | chromadb
+  chunk_levels:
+    file:
+      max_tokens: 512
+    class:
+      max_tokens: 384
+    function:
+      max_tokens: 256
+  top_k_retrieve: 10
+  top_k_rerank: 5
+  reranker_model: "BAAI/bge-reranker-base"
+
+confidence:
+  high_threshold: 0.80
+  medium_threshold: 0.55
+
+mlops:
+  project_name: "codedoc-ai"
+  wandb_entity: null            # set to your W&B username
+  mlflow_tracking_uri: "mlruns"
+
+app:
+  host: "0.0.0.0"
+  port: 8000
+  max_upload_size_mb: 200
