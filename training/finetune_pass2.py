@@ -39,7 +39,7 @@ def load_pass2_model(cfg: dict, pass1_checkpoint: str):
         bnb_4bit_use_double_quant=True,
         bnb_4bit_compute_dtype=torch.bfloat16,
     )
-    tokenizer = AutoTokenizer.from_pretrained(pass1_checkpoint, use_fast=True)
+    tokenizer = AutoTokenizer.from_pretrained(model_id, use_fast=True)
     tokenizer.pad_token = tokenizer.eos_token
     tokenizer.padding_side = "right"
 

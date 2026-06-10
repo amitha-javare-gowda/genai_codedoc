@@ -90,8 +90,8 @@ def evaluate_checkpoint(checkpoint: str, cfg: dict, num_samples: int = 200) -> d
 
     rouge_scores = rouge.compute(predictions=predictions, references=references)
     bleu_score = bleu.compute(
-        predictions=[p.split() for p in predictions],
-        references=[[r.split()] for r in references],
+        predictions=predictions,
+        references=references,
     )
 
     metrics = {

@@ -12,7 +12,7 @@ echo "  API docs: http://localhost:8000/docs"
 echo ""
 
 # Backend
-python app/backend/main.py &
+PYTHONPATH="$ROOT" python -m uvicorn app.backend.main:app --host 0.0.0.0 --port 8000 --reload --timeout-keep-alive 600 &
 BACKEND_PID=$!
 
 sleep 3  # give backend a moment to start

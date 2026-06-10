@@ -66,6 +66,7 @@ class CodeDocGenerator:
         self._pipe = None
 
     def _find_checkpoint(self) -> str:
+        # Local checkpoints take priority
         candidates = [
             "checkpoints/production/model",
             "checkpoints/pass2/final",
@@ -74,9 +75,10 @@ class CodeDocGenerator:
         for c in candidates:
             if Path(c).exists():
                 return c
-        # Fall back to base model (no fine-tune)
-        logger.warning("No fine-tuned checkpoint found, using base model.")
-        return _cfg["model"]["base_model"]
+        # Fall back to HuggingFace hosted fine-tuned model
+        hf_model = "gowdaamitha/codedoc-ai"
+        logger.info(f"No local checkpoint found, using HuggingFace model: {hf_model}")
+        return hf_model
 
     def _load_pipeline(self):
         if self._pipe is not None:
@@ -133,9 +135,42 @@ class CodeDocGenerator:
         }
 
     def generate_onboarding(self, repo_summary: str) -> dict:
+        # Fast path: if no GPU, generate guide directly from AST summary without model
+        import torch
+        if not torch.cuda.is_available():
+            guide = self._template_onboarding(repo_summary)
+            return {"guide": guide}
         prompt = ONBOARDING_PROMPT.format(repo_summary=repo_summary)
         guide = self._generate(prompt, max_new_tokens=800)
         return {"guide": guide}
+
+    def _template_onboarding(self, repo_summary: str) -> str:
+        """Fast CPU fallback: generate structured onboarding from AST summary without model."""
+        lines = repo_summary.splitlines()
+        return f"""# Onboarding Guide
+*Generated via AST static analysis (CPU mode — no GPU inference)*
+
+## Project Overview
+This codebase was analyzed automatically using static analysis tools.
+
+## Repository Summary
+```
+{repo_summary[:2000]}
+```
+
+## Key Observations
+{chr(10).join(f"- {l}" for l in lines[:10] if l.strip())}
+
+## Getting Started
+1. Review the directory structure above to understand the project layout
+2. Identify the main entry points (functions with no callers)
+3. Follow the import graph to understand module dependencies
+4. Check undocumented functions — use the **Generate Docstring** tab to document them
+
+## Notes
+- Run the app with a GPU to get full AI-generated onboarding guides
+- Use the **Q&A** tab to ask specific questions about the codebase
+"""
 
     def answer_question(self, question: str, context: str, citations: list[str]) -> dict:
         prompt = QA_PROMPT.format(context=context, question=question)
